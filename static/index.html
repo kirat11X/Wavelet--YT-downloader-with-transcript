@@ -1,0 +1,623 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="description" content="Convert YouTube videos and Shorts into crisp MP3 audio or MP4 video locally using yt-dlp and ffmpeg." />
+  <title>WaveCut — YouTube to MP3 &amp; MP4 Converter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d0d0d'/%3E%3Crect x='1' y='1' width='30' height='30' rx='7' stroke='%23242728' stroke-width='1.5' fill='none'/%3E%3Cpath d='M9 12v8M13 8v16M17 11v10M21 9v14M25 14v4' stroke='%23ff5757' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="top-nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top" aria-label="WaveCut home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M4 10v4M8 6v12M12 8.5v7M16 5v14M20 10.5v3" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-name">WaveCut</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#converter">Converter</a>
+        <a href="#transcripts">Transcripts</a>
+        <a href="#queue">Queue</a>
+        <a href="#formats">Formats</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="nav-right">
+        <div class="engine-pill" id="engine-status" title="Checking local backend status">
+          <span class="status-dot" id="engine-dot" aria-hidden="true"></span>
+          <span id="engine-label">Checking engine…</span>
+        </div>
+        <button class="icon-menu-btn" id="mobile-menu-btn" type="button" aria-label="Toggle menu" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobile-drawer" hidden>
+      <a href="#converter">Converter</a>
+      <a href="#transcripts">Transcripts</a>
+      <a href="#queue">Queue</a>
+      <a href="#formats">Formats</a>
+      <a href="#faq">FAQ</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" id="converter">
+      <div class="hero-stripes" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <span class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            Local Studio · MP3, MP4 &amp; Whisper large-v3
+          </span>
+          <h1>YouTube to MP3, MP4<br />&amp; accurate transcripts.</h1>
+          <p class="hero-subtitle">
+            Paste any YouTube video or Shorts link. Download studio MP3 audio, crisp H.264 MP4 video, or transcribe English speech locally on your GPU with <code>faster-whisper large-v3</code>.
+          </p>
+        </div>
+
+        <!-- Command-palette inspired converter card -->
+        <div class="converter-shell" role="region" aria-label="YouTube converter">
+          <div class="shell-header">
+            <div class="window-dots" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <div class="format-tabs" role="tablist" aria-label="Output format">
+              <button
+                type="button"
+                role="tab"
+                id="tab-mp3"
+                class="pill-tab is-active"
+                aria-selected="true"
+                data-format="mp3"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 18V5l12-2v13"/>
+                  <circle cx="6" cy="18" r="3"/>
+                  <circle cx="18" cy="16" r="3"/>
+                </svg>
+                MP3 Audio
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-mp4"
+                class="pill-tab"
+                aria-selected="false"
+                data-format="mp4"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="5" width="15" height="14" rx="2"/>
+                  <path d="M17 10l5-3v10l-5-3z"/>
+                </svg>
+                MP4 Video
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="tab-transcribe"
+                class="pill-tab"
+                aria-selected="false"
+                data-format="transcribe"
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 6h16M4 12h12M4 18h8"/>
+                  <circle cx="19" cy="17" r="3"/>
+                </svg>
+                Transcribe
+              </button>
+            </div>
+            <div class="shortcut-hint" aria-hidden="true">
+              <span class="keycap">Ctrl</span>
+              <span class="keycap">V</span>
+            </div>
+          </div>
+
+          <form id="converter-form" novalidate>
+            <div class="url-row" id="url-row">
+              <span class="url-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                </svg>
+              </span>
+              <label for="url-input" class="sr-only">YouTube video URL</label>
+              <input
+                id="url-input"
+                name="url"
+                type="url"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Paste a YouTube URL (youtube.com/watch?v=… or youtu.be/…)"
+              />
+              <button type="button" id="clear-btn" class="input-ghost-btn" hidden aria-label="Clear URL">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+              </button>
+              <button type="button" id="paste-btn" class="btn btn-tertiary btn-sm">Paste</button>
+              <button type="button" id="fetch-btn" class="btn btn-outline btn-sm">Fetch info</button>
+            </div>
+
+            <div class="form-feedback" id="url-feedback" role="status" aria-live="polite"></div>
+
+            <!-- Live Video Preview -->
+            <div class="video-preview" id="video-preview" hidden>
+              <div class="preview-thumb-wrap">
+                <img id="preview-thumb" alt="" loading="lazy" />
+                <span class="duration-badge" id="preview-duration">0:00</span>
+              </div>
+              <div class="preview-meta">
+                <div class="preview-badges" id="preview-badges"></div>
+                <h2 class="preview-title" id="preview-title"></h2>
+                <p class="preview-sub" id="preview-sub"></p>
+              </div>
+              <button type="button" class="preview-dismiss" id="preview-dismiss" aria-label="Remove preview">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Format-specific quality options -->
+            <div class="options-panel" id="options-mp3">
+              <div class="option-group">
+                <div class="option-label">Audio bitrate</div>
+                <div class="chip-grid" role="radiogroup" aria-label="MP3 audio bitrate">
+                  <label class="choice-chip">
+                    <input type="radio" name="audio_quality" value="320" />
+                    <span class="chip-title">320 kbps</span>
+                    <span class="chip-desc">Studio CBR</span>
+                  </label>
+                  <label class="choice-chip is-selected">
+                    <input type="radio" name="audio_quality" value="192" checked />
+                    <span class="chip-title">192 kbps</span>
+                    <span class="chip-desc">Balanced</span>
+                  </label>
+                  <label class="choice-chip">
+                    <input type="radio" name="audio_quality" value="128" />
+                    <span class="chip-title">128 kbps</span>
+                    <span class="chip-desc">Compact</span>
+                  </label>
+                  <label class="choice-chip">
+                    <input type="radio" name="audio_quality" value="vbr0" />
+                    <span class="chip-title">VBR 0</span>
+                    <span class="chip-desc">Archival</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="options-panel" id="options-mp4" hidden>
+              <div class="option-group">
+                <div class="option-label">Video resolution</div>
+                <div class="chip-grid chip-grid-5" role="radiogroup" aria-label="MP4 video resolution">
+                  <label class="choice-chip">
+                    <input type="radio" name="video_quality" value="best" />
+                    <span class="chip-title">Best</span>
+                    <span class="chip-desc">Max available</span>
+                  </label>
+                  <label class="choice-chip is-selected">
+                    <input type="radio" name="video_quality" value="1080" checked />
+                    <span class="chip-title">1080p</span>
+                    <span class="chip-desc">Full HD</span>
+                  </label>
+                  <label class="choice-chip">
+                    <input type="radio" name="video_quality" value="720" />
+                    <span class="chip-title">720p</span>
+                    <span class="chip-desc">HD</span>
+                  </label>
+                  <label class="choice-chip">
+                    <input type="radio" name="video_quality" value="480" />
+                    <span class="chip-title">480p</span>
+                    <span class="chip-desc">Standard</span>
+                  </label>
+                  <label class="choice-chip">
+                    <input type="radio" name="video_quality" value="360" />
+                    <span class="chip-title">360p</span>
+                    <span class="chip-desc">Small file</span>
+                  </label>
+                </div>
+              </div>
+              <div class="option-group inline-option">
+                <div class="option-label">Codec compatibility</div>
+                <div class="segmented" role="radiogroup" aria-label="Video codec preference">
+                  <label class="seg-item is-selected">
+                    <input type="radio" name="video_codec" value="compatible" checked />
+                    <span>H.264 + AAC (Plays everywhere)</span>
+                  </label>
+                  <label class="seg-item">
+                    <input type="radio" name="video_codec" value="best" />
+                    <span>Best codec (VP9 / AV1)</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="options-panel" id="options-transcribe" hidden>
+              <div class="gpu-strip" id="gpu-strip">
+                <div class="gpu-info">
+                  <span class="status-dot" id="gpu-dot" aria-hidden="true"></span>
+                  <span id="gpu-summary">Checking GPU &amp; Whisper large-v3…</span>
+                </div>
+                <button type="button" class="btn btn-outline btn-sm" id="unload-gpu-btn" hidden>Unload GPU</button>
+              </div>
+
+              <div class="transcribe-grid">
+                <div class="option-group">
+                  <div class="option-label">Precision &amp; VRAM (fits 6 GB)</div>
+                  <div class="chip-grid chip-grid-2" role="radiogroup" aria-label="Whisper compute precision">
+                    <label class="choice-chip is-selected">
+                      <input type="radio" name="compute_type" value="int8_float16" checked />
+                      <span class="chip-title">large-v3 · Balanced</span>
+                      <span class="chip-desc">int8_float16 · ~1.8 GB VRAM</span>
+                    </label>
+                    <label class="choice-chip">
+                      <input type="radio" name="compute_type" value="float16" />
+                      <span class="chip-title">large-v3 · Max Precision</span>
+                      <span class="chip-desc">float16 · ~3.7 GB VRAM</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="option-group">
+                  <label class="option-label" for="language-select">Language</label>
+                  <select id="language-select" class="select-input">
+                    <option value="en" selected>English (en) — Best accuracy</option>
+                    <option value="auto">Auto-detect</option>
+                    <option value="hi">Hindi (hi)</option>
+                    <option value="es">Spanish (es)</option>
+                    <option value="fr">French (fr)</option>
+                    <option value="de">German (de)</option>
+                    <option value="pt">Portuguese (pt)</option>
+                    <option value="ja">Japanese (ja)</option>
+                    <option value="ko">Korean (ko)</option>
+                    <option value="zh">Chinese (zh)</option>
+                    <option value="ru">Russian (ru)</option>
+                    <option value="ar">Arabic (ar)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="option-group">
+                <label class="option-label" for="initial-prompt">Custom vocabulary / context prompt (optional)</label>
+                <input
+                  id="initial-prompt"
+                  type="text"
+                  maxlength="400"
+                  class="text-input"
+                  placeholder="Names, technical terms, or acronyms (e.g. FastAPI, Kubernetes, CUDA)"
+                />
+              </div>
+
+              <div class="transcribe-toggles">
+                <label class="toggle-wrap">
+                  <input type="checkbox" id="vad-filter" checked />
+                  <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                  <span>VAD silence filter (prevents music hallucinations)</span>
+                </label>
+                <label class="toggle-wrap">
+                  <input type="checkbox" id="word-timestamps" />
+                  <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                  <span>Word-level timestamps</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Extras row: metadata toggle + optional trim -->
+            <div class="extras-row">
+              <label class="toggle-wrap" id="metadata-toggle-wrap">
+                <input type="checkbox" id="embed-metadata" checked />
+                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                <span id="metadata-label">Embed cover art &amp; ID3 tags</span>
+              </label>
+
+              <button type="button" class="trim-toggle" id="trim-toggle" aria-expanded="false" aria-controls="trim-drawer">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>
+                  <path d="M20 4L8.12 15.88M14.47 14.48L20 20M8.12 8.12L12 12"/>
+                </svg>
+                Trim clip (optional)
+              </button>
+            </div>
+
+            <div class="trim-drawer" id="trim-drawer" hidden>
+              <div class="trim-field">
+                <label for="start-time">Start time</label>
+                <input id="start-time" type="text" placeholder="0:00" inputmode="text" />
+              </div>
+              <div class="trim-sep" aria-hidden="true">to</div>
+              <div class="trim-field">
+                <label for="end-time">End time</label>
+                <input id="end-time" type="text" placeholder="1:30" inputmode="text" />
+              </div>
+              <span class="trim-hint">Use seconds, <code>MM:SS</code>, or <code>HH:MM:SS</code>. Leave blank for full length.</span>
+            </div>
+
+            <div class="shell-footer">
+              <div class="summary-line" id="selection-summary">MP3 · 192 kbps · Cover art &amp; ID3 tags</div>
+              <button type="submit" id="convert-btn" class="btn btn-primary">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5"/>
+                  <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                </svg>
+                <span id="convert-label">Convert to MP3</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <p class="legal-note">
+          Single videos, Shorts, and completed live streams supported. Only download content you own or have permission to save.
+        </p>
+      </div>
+    </section>
+
+    <!-- Transcript Studio -->
+    <section class="section" id="transcripts">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Transcript studio</h2>
+            <p class="section-sub">Local Whisper <code>large-v3</code> transcripts with synced audio playback, search, and SRT/VTT/TXT export.</p>
+          </div>
+          <div class="section-actions">
+            <span class="count-badge" id="transcript-count">0 transcripts</span>
+            <button type="button" class="btn btn-outline btn-sm" id="clear-transcripts-btn" hidden>Clear finished</button>
+          </div>
+        </div>
+
+        <div class="transcript-list" id="transcript-list" aria-live="polite">
+          <div class="empty-queue" id="empty-transcripts">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 6h16M4 12h12M4 18h8"/>
+                <circle cx="19" cy="17" r="3"/>
+              </svg>
+            </div>
+            <p class="empty-title">No transcriptions yet</p>
+            <p class="empty-desc">Switch to the Transcribe tab above, paste a YouTube link, and run Whisper large-v3 on your GPU.</p>
+          </div>
+        </div>
+
+        <!-- Active Interactive Transcript Viewer -->
+        <div class="transcript-viewer" id="transcript-viewer" hidden>
+          <div class="viewer-header">
+            <div class="viewer-title-block">
+              <h3 id="viewer-title">Transcript</h3>
+              <div class="viewer-meta" id="viewer-meta"></div>
+            </div>
+            <div class="viewer-header-actions">
+              <button type="button" class="btn btn-outline btn-sm" id="viewer-copy-plain">Copy text</button>
+              <button type="button" class="btn btn-outline btn-sm" id="viewer-copy-ts">Copy w/ time</button>
+              <a class="btn btn-tertiary btn-sm" id="viewer-dl-txt" download>TXT</a>
+              <a class="btn btn-tertiary btn-sm" id="viewer-dl-srt" download>SRT</a>
+              <a class="btn btn-tertiary btn-sm" id="viewer-dl-vtt" download>VTT</a>
+              <a class="btn btn-tertiary btn-sm" id="viewer-dl-json" download>JSON</a>
+              <button type="button" class="preview-dismiss viewer-close" id="viewer-close-btn" aria-label="Close transcript viewer">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                  <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="viewer-audio-bar" id="viewer-audio-bar" hidden>
+            <audio id="viewer-audio" controls preload="metadata"></audio>
+          </div>
+
+          <div class="viewer-toolbar">
+            <div class="format-tabs viewer-tabs" role="tablist" aria-label="Transcript view">
+              <button type="button" class="pill-tab is-active" data-view="timestamped">Timestamped</button>
+              <button type="button" class="pill-tab" data-view="paragraph">Paragraph</button>
+              <button type="button" class="pill-tab" data-view="srt">SRT</button>
+              <button type="button" class="pill-tab" data-view="vtt">VTT</button>
+            </div>
+            <div class="viewer-search-wrap">
+              <input id="viewer-search" type="search" placeholder="Search transcript…" aria-label="Search transcript" />
+              <span class="search-count" id="viewer-search-count"></span>
+            </div>
+          </div>
+
+          <div class="viewer-content" id="viewer-content"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Conversion Queue -->
+    <section class="section" id="queue">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Conversion queue</h2>
+            <p class="section-sub">Real-time download progress, in-browser preview, and one-click file saving.</p>
+          </div>
+          <div class="section-actions">
+            <span class="count-badge" id="queue-count">0 jobs</span>
+            <button type="button" class="btn btn-outline btn-sm" id="clear-finished-btn" hidden>Clear finished</button>
+          </div>
+        </div>
+
+        <div class="queue-list" id="queue-list" aria-live="polite">
+          <div class="empty-queue" id="empty-queue">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+                <path d="M12 4v11m0 0l-4-4m4 4l4-4"/>
+              </svg>
+            </div>
+            <p class="empty-title">Your queue is empty</p>
+            <p class="empty-desc">Paste a YouTube link above and hit Convert to see live progress here.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Formats & Features -->
+    <section class="section" id="formats">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Built for quality and speed</h2>
+            <p class="section-sub">Everything runs locally through your own backend — no third-party popups, no ad redirects.</p>
+          </div>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="tile-icon tile-yellow" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+              </svg>
+            </div>
+            <h3>Studio MP3 Audio</h3>
+            <p>Extract clean audio up to 320 kbps CBR or VBR 0 via <code>libmp3lame</code>, complete with embedded cover artwork and ID3 title/artist tags.</p>
+            <div class="tag-row">
+              <span class="mini-tag">320 kbps</span>
+              <span class="mini-tag">VBR 0</span>
+              <span class="mini-tag">ID3 + Cover</span>
+            </div>
+          </article>
+
+          <article class="feature-card">
+            <div class="tile-icon tile-red" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l5-3v10l-5-3z"/>
+              </svg>
+            </div>
+            <h3>Crisp MP4 Video</h3>
+            <p>Pulls native H.264 + AAC streams when available for universal playback on macOS, Windows, iOS, and Android — remuxed fast with zero re-encode loss.</p>
+            <div class="tag-row">
+              <span class="mini-tag">1080p Full HD</span>
+              <span class="mini-tag">Best Codec</span>
+              <span class="mini-tag">Faststart</span>
+            </div>
+          </article>
+
+          <article class="feature-card">
+            <div class="tile-icon tile-green" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="M9 12l2 2 4-4"/>
+              </svg>
+            </div>
+            <h3>Private &amp; Local</h3>
+            <p>Strict YouTube URL allowlisting, UUID-isolated temporary folders, instant cancellation, and automatic file cleanup keep conversions safe and tidy.</p>
+            <div class="tag-row">
+              <span class="mini-tag">Zero Ads</span>
+              <span class="mini-tag">Range Preview</span>
+              <span class="mini-tag">Auto TTL</span>
+            </div>
+          </article>
+        </div>
+
+        <div class="steps-card">
+          <div class="step-item">
+            <span class="step-num">01</span>
+            <div>
+              <h4>Paste a YouTube link</h4>
+              <p>Works with standard watch URLs, <code>youtu.be</code> short links, YouTube Music, and Shorts.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">02</span>
+            <div>
+              <h4>Choose MP3 or MP4</h4>
+              <p>Optionally fetch video metadata first, select bitrate or resolution, and trim timestamps.</p>
+            </div>
+          </div>
+          <div class="step-item">
+            <span class="step-num">03</span>
+            <div>
+              <h4>Preview &amp; save</h4>
+              <p>Watch live progress via Server-Sent Events, preview directly in the page, and download cleanly.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section" id="faq">
+      <div class="container faq-container">
+        <div class="section-head">
+          <div>
+            <h2>Frequently asked questions</h2>
+            <p class="section-sub">Common notes about formats, trimming, and YouTube links.</p>
+          </div>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>Which YouTube URLs are supported?</summary>
+            <p>Standard <code>youtube.com/watch?v=...</code> links, <code>youtu.be/...</code> short URLs, <code>youtube.com/shorts/...</code>, <code>music.youtube.com</code>, and embed links. If you paste a link to a video inside a playlist, WaveCut safely converts just that single video.</p>
+          </details>
+          <details class="faq-item">
+            <summary>Why choose H.264 + AAC vs Best Codec for MP4?</summary>
+            <p>H.264 + AAC plays natively in every browser, phone, QuickTime, and editor without extra codecs. Best Codec allows VP9 or AV1 streams when YouTube offers higher resolutions like 1440p or 4K.</p>
+          </details>
+          <details class="faq-item">
+            <summary>How long are converted files kept on disk?</summary>
+            <p>Completed files remain available for preview and download until the server TTL expires (1 hour by default), or until you remove the job from the queue.</p>
+          </details>
+          <details class="faq-item">
+            <summary>What if a video fails with age or bot verification?</summary>
+            <p>Private, members-only, geo-blocked, active live streams, or videos demanding YouTube sign-in cannot be downloaded anonymously. Try updating <code>yt-dlp</code> or choosing a public video.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-stripe-echo" aria-hidden="true"></div>
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-name">WaveCut</span>
+        <p>Fast, ad-free YouTube to MP3 &amp; MP4 converter built with FastAPI, <code>yt-dlp</code>, and <code>ffmpeg</code>. Please respect creators' copyrights and YouTube's terms of service.</p>
+      </div>
+      <div class="footer-meta" id="footer-meta">Engine status loading…</div>
+    </div>
+  </footer>
+
+  <!-- Media Preview Modal -->
+  <div class="modal-backdrop" id="preview-modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-title">Media preview</h3>
+          <p id="modal-subtitle"></p>
+        </div>
+        <button type="button" class="preview-dismiss" id="modal-close-btn" aria-label="Close preview">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer">
+        <span class="keycap">Esc</span>
+        <a id="modal-download-link" class="btn btn-primary btn-sm" download>Download file</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
